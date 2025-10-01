@@ -1,4 +1,5 @@
-from flask import Flask, render_template, request
+from datetime import datetime
+from flask import Flask, flash, redirect, render_template, request, url_for
 from flask_sqlalchemy import SQLAlchemy
 
 app = Flask(__name__)
@@ -19,9 +20,28 @@ class Form(db.Model):
 @app.route('/', methods=["GET", "POST"])
 def index():
     if request.method == 'POST':
-        form_data = request.form.to_dict()
+        try:
+            required_fields = ['first_name', 'last_name', 'email', 'date']
+            data = {field: request.form.get(field) for field in required_fields + ['occupation']}
 
-        print(form_data)
+            # Validate required fields
+            if not all(data[field] for field in required_fields):
+                flash("Please fill all required fields.", "error")
+                return redirect(url_for('index'))
+
+            # Convert date string to date object
+            data['date'] = datetime.strptime(data['date'], "%Y-%m-%d").date()
+
+            # Create & insert record in one line
+            db.session.add(Form(**data))
+            db.session.commit()
+
+            flash("Data successfully inserted!", "success")
+            return redirect(url_for('index'))
+
+        except Exception as e:
+            db.session.rollback()
+            flash(f"Error inserting data: {str(e)}", "error")
     return render_template('index.html')
 
 
