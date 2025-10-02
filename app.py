@@ -49,8 +49,8 @@ def index():
                     Start Date: {form_entry.date}
                     Occupation: {form_entry.occupation}
                     """,
-                                    to=["marty.dentsu@gmail.com"],
-                                )
+                    to=["marty.dentsu@gmail.com"],
+                )
             msg.send()
             flash("Data successfully inserted!", "success")
             return redirect(url_for('index'))
