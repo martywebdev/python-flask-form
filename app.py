@@ -1,12 +1,15 @@
 from datetime import datetime
 from flask import Flask, flash, redirect, render_template, request, url_for
+from flask_mailman import EmailMessage
 from flask_sqlalchemy import SQLAlchemy
+
+from mail import init_mail
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "myapplication123"
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///data.db"
 db = SQLAlchemy(app)
-
+init_mail(app)
 
 class Form(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -33,9 +36,22 @@ def index():
             data['date'] = datetime.strptime(data['date'], "%Y-%m-%d").date()
 
             # Create & insert record in one line
-            db.session.add(Form(**data))
+            form_entry = Form(**data)
+            db.session.add(form_entry)
             db.session.commit()
+            msg = EmailMessage(
+                subject="New Job Application",
+                body=f"""
+                    New application received:
 
+                    Name: {form_entry.first_name} {form_entry.last_name}
+                    Email: {form_entry.email}
+                    Start Date: {form_entry.date}
+                    Occupation: {form_entry.occupation}
+                    """,
+                                    to=["marty.dentsu@gmail.com"],
+                                )
+            msg.send()
             flash("Data successfully inserted!", "success")
             return redirect(url_for('index'))
 
